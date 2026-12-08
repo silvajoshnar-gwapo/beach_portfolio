@@ -548,23 +548,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const CONTACT_EMAIL = 'silvajoshnar@gmail.com';
     const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${CONTACT_EMAIL}`;
-    const formStatus = document.getElementById('form-status');
-
-    function setFormStatus(message, type = 'info') {
-      if (!formStatus) return;
-      formStatus.textContent = message;
-      formStatus.className = `form-status-msg is-visible is-${type}`;
-    }
-
-    function clearFormStatus() {
-      if (!formStatus) return;
-      formStatus.textContent = '';
-      formStatus.className = 'form-status-msg';
-    }
 
     contactForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      clearFormStatus();
 
       const honeyInput = contactForm.querySelector('input[name="_honey"]');
       if (honeyInput && honeyInput.value.trim() !== '') {
@@ -589,12 +575,15 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
+      // FormSubmit requires an http(s) origin (like GitHub Pages or localhost);
+      // if opened directly via file://, fall back to opening the user's mail client.
       if (window.location.protocol === 'file:') {
-        setFormStatus(
-          'Direct email sending requires opening your live GitHub Pages site (https://silvajoshnar-gwapo.github.io/beach_portfolio/) or a local web server rather than opening index.html directly as a file.',
-          'info'
+        const mailtoSubject = encodeURIComponent(`[Portfolio] ${subjectVal}`);
+        const mailtoBody = encodeURIComponent(
+          `Name: ${nameVal}\nEmail: ${emailVal}\n\n${messageVal}`
         );
-        showToast('Open the live GitHub Pages site to send emails directly.', true);
+        window.location.href = `mailto:${CONTACT_EMAIL}?subject=${mailtoSubject}&body=${mailtoBody}`;
+        showToast('Opening your email app to send to silvajoshnar@gmail.com.');
         return;
       }
 
@@ -617,41 +606,25 @@ document.addEventListener('DOMContentLoaded', () => {
             subject: subjectVal,
             message: messageVal,
             _template: 'table',
-            _captcha: 'false',
           }),
         });
 
         const data = await response.json().catch(() => ({}));
-        const rawMsg = typeof data.message === 'string' ? data.message : '';
         const isSuccess = response.ok && (data.success === 'true' || data.success === true);
-        const needsActivation = /activat/i.test(rawMsg);
 
         if (isSuccess) {
           contactForm.reset();
-          setFormStatus(
-            'Thank you! Your message has been sent directly to silvajoshnar@gmail.com.',
-            'success'
-          );
-          showToast('Message sent directly to silvajoshnar@gmail.com!');
-        } else if (needsActivation) {
-          setFormStatus(
-            'One-time setup: FormSubmit just sent an activation email to silvajoshnar@gmail.com. Open Gmail and click "Activate Form" once — after that, all messages will deliver straight to your inbox.',
-            'info'
-          );
-          showToast('Check silvajoshnar@gmail.com to activate FormSubmit once.');
+          showToast('Thank you! Your message has been sent to silvajoshnar@gmail.com.');
         } else {
-          setFormStatus(
-            rawMsg || 'Unable to send your message right now. Please try again in a moment.',
-            'error'
-          );
-          showToast('Could not send message. Please try again.', true);
+          throw new Error(data.message || 'Unable to send message right now.');
         }
       } catch (err) {
-        setFormStatus(
-          'Network error while sending your message. Please check your internet connection and try again.',
-          'error'
+        const mailtoSubject = encodeURIComponent(`[Portfolio] ${subjectVal}`);
+        const mailtoBody = encodeURIComponent(
+          `Name: ${nameVal}\nEmail: ${emailVal}\n\n${messageVal}`
         );
-        showToast('Network error. Please try again.', true);
+        window.location.href = `mailto:${CONTACT_EMAIL}?subject=${mailtoSubject}&body=${mailtoBody}`;
+        showToast('Opening your email app as a fallback to send your message.', true);
       } finally {
         submitBtn.disabled = false;
         submitBtn.innerHTML = originalBtnHtml;

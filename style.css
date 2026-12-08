@@ -2205,53 +2205,6 @@ section {
   margin-top: 0.5rem;
 }
 
-.form-status-msg {
-  display: none;
-  font-size: 0.88rem;
-  font-weight: 500;
-  line-height: 1.5;
-  padding: 0.85rem 1rem;
-  border-radius: 12px;
-  border: 1px solid transparent;
-}
-
-.form-status-msg.is-visible {
-  display: block;
-}
-
-.form-status-msg.is-success {
-  color: #065f46;
-  background: rgba(16, 185, 129, 0.14);
-  border-color: rgba(16, 185, 129, 0.35);
-}
-
-.form-status-msg.is-info {
-  color: var(--ocean-800);
-  background: rgba(14, 165, 233, 0.12);
-  border-color: rgba(14, 165, 233, 0.35);
-}
-
-.form-status-msg.is-error {
-  color: #b91c1c;
-  background: rgba(239, 68, 68, 0.12);
-  border-color: rgba(239, 68, 68, 0.32);
-}
-
-[data-theme="dark"] .form-status-msg.is-success {
-  color: #6ee7b7;
-  background: rgba(16, 185, 129, 0.16);
-}
-
-[data-theme="dark"] .form-status-msg.is-info {
-  color: var(--ocean-200);
-  background: rgba(56, 189, 248, 0.16);
-}
-
-[data-theme="dark"] .form-status-msg.is-error {
-  color: #fca5a5;
-  background: rgba(239, 68, 68, 0.18);
-}
-
 /* Contact Info Column */
 .contact-info-column {
   display: flex;
