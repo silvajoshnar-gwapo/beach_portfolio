@@ -1108,7 +1108,12 @@
                 <p class="form-subtext">Fill in the fields below and I'll get back to you promptly.</p>
               </div>
 
-              <form class="contact-form" id="contact-form" novalidate>
+              <form class="contact-form" id="contact-form" action="https://formsubmit.co/silvajoshnar@gmail.com"
+                method="POST" novalidate>
+                <!-- FormSubmit Hidden Configuration -->
+                <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+                <input type="hidden" name="_template" value="table">
+                <input type="hidden" name="_captcha" value="false">
                 <!-- Name Field -->
                 <div class="form-group">
                   <label for="contact-name" class="form-label">Your Name</label>
@@ -1162,6 +1167,9 @@
                     <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
                   </svg>
                 </button>
+
+                <!-- Inline Delivery Status Message -->
+                <p class="form-status-msg" id="form-status" role="status" aria-live="polite"></p>
               </form>
             </div>
           </div>

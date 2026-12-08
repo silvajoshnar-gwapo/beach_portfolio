@@ -547,9 +547,29 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const CONTACT_EMAIL = 'silvajoshnar@gmail.com';
+    const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${CONTACT_EMAIL}`;
+    const formStatus = document.getElementById('form-status');
 
-    contactForm.addEventListener('submit', (e) => {
+    function setFormStatus(message, type = 'info') {
+      if (!formStatus) return;
+      formStatus.textContent = message;
+      formStatus.className = `form-status-msg is-visible is-${type}`;
+    }
+
+    function clearFormStatus() {
+      if (!formStatus) return;
+      formStatus.textContent = '';
+      formStatus.className = 'form-status-msg';
+    }
+
+    contactForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      clearFormStatus();
+
+      const honeyInput = contactForm.querySelector('input[name="_honey"]');
+      if (honeyInput && honeyInput.value.trim() !== '') {
+        return;
+      }
 
       const nameVal = nameInput.value.trim();
       const emailVal = emailInput.value.trim();
@@ -569,19 +589,73 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      const gmailSubject = encodeURIComponent(subjectVal);
-      const gmailBody = encodeURIComponent(
-        `Hi Jc Silva,\n\n${messageVal}\n\n---\nFrom: ${nameVal}\nEmail: ${emailVal}`
-      );
-      const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(CONTACT_EMAIL)}&su=${gmailSubject}&body=${gmailBody}`;
-
-      const gmailTab = window.open(gmailComposeUrl, '_blank', 'noopener,noreferrer');
-      if (!gmailTab) {
-        window.location.href = gmailComposeUrl;
+      if (window.location.protocol === 'file:') {
+        setFormStatus(
+          'Direct email sending requires opening your live GitHub Pages site (https://silvajoshnar-gwapo.github.io/beach_portfolio/) or a local web server rather than opening index.html directly as a file.',
+          'info'
+        );
+        showToast('Open the live GitHub Pages site to send emails directly.', true);
+        return;
       }
 
-      contactForm.reset();
-      showToast('Redirecting to Gmail in Chrome to send your message.');
+      const originalBtnHtml = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `<span>SENDING MESSAGE...</span> 🌊`;
+
+      try {
+        const response = await fetch(FORMSUBMIT_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            name: nameVal,
+            email: emailVal,
+            _replyto: emailVal,
+            _subject: `Portfolio Message: ${subjectVal}`,
+            subject: subjectVal,
+            message: messageVal,
+            _template: 'table',
+            _captcha: 'false',
+          }),
+        });
+
+        const data = await response.json().catch(() => ({}));
+        const rawMsg = typeof data.message === 'string' ? data.message : '';
+        const isSuccess = response.ok && (data.success === 'true' || data.success === true);
+        const needsActivation = /activat/i.test(rawMsg);
+
+        if (isSuccess) {
+          contactForm.reset();
+          setFormStatus(
+            'Thank you! Your message has been sent directly to silvajoshnar@gmail.com.',
+            'success'
+          );
+          showToast('Message sent directly to silvajoshnar@gmail.com!');
+        } else if (needsActivation) {
+          setFormStatus(
+            'One-time setup: FormSubmit just sent an activation email to silvajoshnar@gmail.com. Open Gmail and click "Activate Form" once — after that, all messages will deliver straight to your inbox.',
+            'info'
+          );
+          showToast('Check silvajoshnar@gmail.com to activate FormSubmit once.');
+        } else {
+          setFormStatus(
+            rawMsg || 'Unable to send your message right now. Please try again in a moment.',
+            'error'
+          );
+          showToast('Could not send message. Please try again.', true);
+        }
+      } catch (err) {
+        setFormStatus(
+          'Network error while sending your message. Please check your internet connection and try again.',
+          'error'
+        );
+        showToast('Network error. Please try again.', true);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnHtml;
+      }
     });
   }
 
