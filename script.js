@@ -605,16 +605,22 @@ document.addEventListener('DOMContentLoaded', () => {
             _subject: `Portfolio Message: ${subjectVal}`,
             subject: subjectVal,
             message: messageVal,
+            _captcha: 'false',
             _template: 'table',
+            _url: window.location.href,
           }),
         });
 
         const data = await response.json().catch(() => ({}));
         const isSuccess = response.ok && (data.success === 'true' || data.success === true);
+        const needsActivation =
+          typeof data.message === 'string' && data.message.toLowerCase().includes('activat');
 
         if (isSuccess) {
           contactForm.reset();
           showToast('Thank you! Your message has been sent to silvajoshnar@gmail.com.');
+        } else if (needsActivation) {
+          showToast('Check silvajoshnar@gmail.com and click "Activate Form" once for this site URL.');
         } else {
           throw new Error(data.message || 'Unable to send message right now.');
         }
