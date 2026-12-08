@@ -547,15 +547,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const CONTACT_EMAIL = 'silvajoshnar@gmail.com';
-    const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${CONTACT_EMAIL}`;
 
-    contactForm.addEventListener('submit', async (e) => {
+    contactForm.addEventListener('submit', (e) => {
       e.preventDefault();
-
-      const honeyInput = contactForm.querySelector('input[name="_honey"]');
-      if (honeyInput && honeyInput.value.trim() !== '') {
-        return;
-      }
 
       const nameVal = nameInput.value.trim();
       const emailVal = emailInput.value.trim();
@@ -575,60 +569,19 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      // FormSubmit requires an http(s) origin (like GitHub Pages or localhost);
-      // if opened directly via file://, fall back to opening the user's mail client.
-      if (window.location.protocol === 'file:') {
-        const mailtoSubject = encodeURIComponent(`[Portfolio] ${subjectVal}`);
-        const mailtoBody = encodeURIComponent(
-          `Name: ${nameVal}\nEmail: ${emailVal}\n\n${messageVal}`
-        );
-        window.location.href = `mailto:${CONTACT_EMAIL}?subject=${mailtoSubject}&body=${mailtoBody}`;
-        showToast('Opening your email app to send to silvajoshnar@gmail.com.');
-        return;
+      const gmailSubject = encodeURIComponent(subjectVal);
+      const gmailBody = encodeURIComponent(
+        `Hi Jc Silva,\n\n${messageVal}\n\n---\nFrom: ${nameVal}\nEmail: ${emailVal}`
+      );
+      const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(CONTACT_EMAIL)}&su=${gmailSubject}&body=${gmailBody}`;
+
+      const gmailTab = window.open(gmailComposeUrl, '_blank', 'noopener,noreferrer');
+      if (!gmailTab) {
+        window.location.href = gmailComposeUrl;
       }
 
-      const originalBtnHtml = submitBtn.innerHTML;
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = `<span>SENDING MESSAGE...</span> 🌊`;
-
-      try {
-        const response = await fetch(FORMSUBMIT_ENDPOINT, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          body: JSON.stringify({
-            name: nameVal,
-            email: emailVal,
-            _replyto: emailVal,
-            _subject: `Portfolio Message: ${subjectVal}`,
-            subject: subjectVal,
-            message: messageVal,
-            _template: 'table',
-          }),
-        });
-
-        const data = await response.json().catch(() => ({}));
-        const isSuccess = response.ok && (data.success === 'true' || data.success === true);
-
-        if (isSuccess) {
-          contactForm.reset();
-          showToast('Thank you! Your message has been sent to silvajoshnar@gmail.com.');
-        } else {
-          throw new Error(data.message || 'Unable to send message right now.');
-        }
-      } catch (err) {
-        const mailtoSubject = encodeURIComponent(`[Portfolio] ${subjectVal}`);
-        const mailtoBody = encodeURIComponent(
-          `Name: ${nameVal}\nEmail: ${emailVal}\n\n${messageVal}`
-        );
-        window.location.href = `mailto:${CONTACT_EMAIL}?subject=${mailtoSubject}&body=${mailtoBody}`;
-        showToast('Opening your email app as a fallback to send your message.', true);
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = originalBtnHtml;
-      }
+      contactForm.reset();
+      showToast('Redirecting to Gmail in Chrome to send your message.');
     });
   }
 
