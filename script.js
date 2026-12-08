@@ -19,7 +19,47 @@ document.addEventListener('DOMContentLoaded', () => {
   'use strict';
 
   // ==========================================================================
-  // 1. ENVIRONMENT CANVAS (Ocean Waves & Sun Sparkles)
+  // 0. THEME TOGGLE (Sunlit Beach Light Mode / Moonlit Beach Dark Mode)
+  // ==========================================================================
+  const themeToggleBtn = document.getElementById('theme-toggle-btn');
+  const THEME_STORAGE_KEY = 'jc-portfolio-theme';
+
+  function getCurrentTheme() {
+    return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  }
+
+  function applyTheme(theme, persist = false) {
+    const resolved = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', resolved);
+
+    if (themeToggleBtn) {
+      const isDark = resolved === 'dark';
+      themeToggleBtn.setAttribute('aria-pressed', String(isDark));
+      themeToggleBtn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+      themeToggleBtn.setAttribute('title', isDark ? 'Switch to Sunlit Beach (Light Mode)' : 'Switch to Moonlit Beach (Dark Mode)');
+    }
+
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, resolved);
+      } catch (err) {
+        // Ignore storage errors in restricted environments
+      }
+    }
+  }
+
+  applyTheme(getCurrentTheme(), false);
+
+  themeToggleBtn?.addEventListener('click', () => {
+    const nextTheme = getCurrentTheme() === 'dark' ? 'light' : 'dark';
+    applyTheme(nextTheme, true);
+    if (typeof showToast === 'function') {
+      showToast(nextTheme === 'dark' ? 'Moonlit Beach dark mode enabled' : 'Sunlit Beach light mode enabled');
+    }
+  });
+
+  // ==========================================================================
+  // 1. ENVIRONMENT CANVAS (Sunlit / Moonlit Beach Waves, Stars & Seafoam)
   // ==========================================================================
   const canvas = document.getElementById('beach-canvas');
   if (canvas) {
@@ -31,22 +71,49 @@ document.addEventListener('DOMContentLoaded', () => {
     let waveStep = 0;
     let mouse = { x: width / 2, y: height / 2, targetX: width / 2, targetY: height / 2 };
 
-    // Floating warm sunlight particles
-    const particleCount = Math.min(35, Math.floor(width / 35));
+    // Floating sunlight motes (light mode) / warm tropical fireflies (dark mode)
+    const particleCount = Math.min(40, Math.floor(width / 32));
     const particles = Array.from({ length: particleCount }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      size: Math.random() * 2.5 + 1,
-      speedY: Math.random() * 0.4 + 0.15,
+      size: Math.random() * 2.4 + 1,
+      speedY: Math.random() * 0.35 + 0.12,
       speedX: (Math.random() - 0.5) * 0.3,
-      alpha: Math.random() * 0.5 + 0.2,
-      pulseSpeed: Math.random() * 0.02 + 0.01,
-      pulseVal: Math.random() * Math.PI,
+      alpha: Math.random() * 0.55 + 0.25,
+      pulseSpeed: Math.random() * 0.025 + 0.01,
+      pulseVal: Math.random() * Math.PI * 2,
+    }));
+
+    // Twinkling stars for Moonlit Beach dark mode
+    const starCount = Math.min(75, Math.floor(width / 18));
+    const stars = Array.from({ length: starCount }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height * 0.58,
+      radius: Math.random() * 1.45 + 0.4,
+      twinkleSpeed: Math.random() * 0.025 + 0.008,
+      phase: Math.random() * Math.PI * 2,
+    }));
+
+    // Gentle distant coastal seagulls for Sunlit Beach light mode
+    const birds = Array.from({ length: 4 }, (_, i) => ({
+      x: Math.random() * width,
+      y: height * (0.12 + i * 0.055),
+      size: 7 + Math.random() * 4,
+      speed: 0.28 + Math.random() * 0.22,
+      flapPhase: Math.random() * Math.PI * 2,
+      flapSpeed: 0.045 + Math.random() * 0.02,
     }));
 
     function handleResize() {
+      const prevWidth = width;
       width = canvas.width = window.innerWidth;
       height = canvas.height = window.innerHeight;
+      if (Math.abs(width - prevWidth) > 20) {
+        stars.forEach((s) => {
+          s.x = Math.random() * width;
+          s.y = Math.random() * height * 0.58;
+        });
+      }
     }
     window.addEventListener('resize', handleResize, { passive: true });
 
@@ -56,13 +123,56 @@ document.addEventListener('DOMContentLoaded', () => {
     }, { passive: true });
 
     function drawWaves() {
+      const isDark = getCurrentTheme() === 'dark';
+
       // Soft mouse lerp
       mouse.x += (mouse.targetX - mouse.x) * 0.05;
       mouse.y += (mouse.targetY - mouse.y) * 0.05;
 
       ctx.clearRect(0, 0, width, height);
 
-      // Render floating warm particles
+      if (isDark) {
+        // Twinkling starry tropical night sky
+        stars.forEach((s) => {
+          s.phase += s.twinkleSpeed;
+          const alpha = 0.2 + 0.65 * (0.5 + 0.5 * Math.sin(s.phase));
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(224, 242, 254, ${alpha.toFixed(3)})`;
+          ctx.fill();
+        });
+
+        // Subtle moonbeam shimmer ribbons on ocean horizon
+        const moonX = width * 0.86;
+        for (let i = 0; i < 9; i++) {
+          const shimmerY = height * 0.72 + i * 16;
+          const shimmerWidth = 42 + i * 12 + Math.sin(waveStep * 1.4 + i) * 14;
+          const shimmerAlpha = Math.max(0.03, 0.16 - i * 0.014);
+          ctx.fillStyle = `rgba(186, 230, 253, ${shimmerAlpha.toFixed(3)})`;
+          ctx.fillRect(moonX - shimmerWidth / 2, shimmerY, shimmerWidth, 2.5);
+        }
+      } else {
+        // Gentle coastal seagulls gliding in daytime sky
+        ctx.strokeStyle = 'rgba(15, 44, 79, 0.22)';
+        ctx.lineWidth = 1.5;
+        ctx.lineCap = 'round';
+        birds.forEach((b) => {
+          b.x += b.speed;
+          b.flapPhase += b.flapSpeed;
+          if (b.x > width + 40) {
+            b.x = -40;
+            b.y = height * (0.1 + Math.random() * 0.2);
+          }
+          const wingY = Math.sin(b.flapPhase) * (b.size * 0.45);
+          ctx.beginPath();
+          ctx.moveTo(b.x - b.size, b.y + wingY);
+          ctx.quadraticCurveTo(b.x - b.size * 0.4, b.y - b.size * 0.35, b.x, b.y);
+          ctx.quadraticCurveTo(b.x + b.size * 0.4, b.y - b.size * 0.35, b.x + b.size, b.y + wingY);
+          ctx.stroke();
+        });
+      }
+
+      // Render floating warm sunlight sparkles / night fireflies
       particles.forEach((p) => {
         p.y -= p.speedY;
         p.x += p.speedX;
@@ -73,40 +183,45 @@ document.addEventListener('DOMContentLoaded', () => {
           p.x = Math.random() * width;
         }
 
-        const currentAlpha = p.alpha * (0.6 + 0.4 * Math.sin(p.pulseVal));
+        const currentAlpha = p.alpha * (0.55 + 0.45 * Math.sin(p.pulseVal));
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(251, 191, 36, ${currentAlpha * 0.4})`;
+        ctx.fillStyle = isDark
+          ? `rgba(253, 224, 71, ${(currentAlpha * 0.55).toFixed(3)})`
+          : `rgba(251, 191, 36, ${(currentAlpha * 0.48).toFixed(3)})`;
         ctx.fill();
       });
 
-      // Layer 1: Distant soft ocean horizon tide
+      // Layer 1: Distant deep ocean horizon tide
       drawSingleWave({
-        yBase: height * 0.88,
-        amplitude: 14,
-        frequency: 0.002,
-        speed: 0.012,
-        color: 'rgba(56, 189, 248, 0.08)',
+        yBase: height * 0.83,
+        amplitude: 15,
+        frequency: 0.0022,
+        speed: 0.011,
+        color: isDark ? 'rgba(14, 165, 233, 0.14)' : 'rgba(14, 165, 233, 0.13)',
+        foamColor: isDark ? 'rgba(56, 189, 248, 0.18)' : 'rgba(255, 255, 255, 0.32)',
         phase: waveStep,
       });
 
-      // Layer 2: Mid-range calm wave swell
+      // Layer 2: Mid-range tropical turquoise swell with seafoam crest
       drawSingleWave({
-        yBase: height * 0.91,
+        yBase: height * 0.88,
         amplitude: 18,
         frequency: 0.003,
-        speed: 0.018,
-        color: 'rgba(2, 132, 199, 0.07)',
+        speed: 0.017,
+        color: isDark ? 'rgba(6, 182, 212, 0.16)' : 'rgba(6, 182, 212, 0.16)',
+        foamColor: isDark ? 'rgba(103, 232, 249, 0.36)' : 'rgba(255, 255, 255, 0.55)',
         phase: waveStep + 1.8,
       });
 
-      // Layer 3: Foreground shoreline foam edge
+      // Layer 3: Foreground shoreline wash & foam edge
       drawSingleWave({
-        yBase: height * 0.95,
-        amplitude: 12,
-        frequency: 0.0025,
-        speed: 0.024,
-        color: 'rgba(240, 231, 216, 0.12)',
+        yBase: height * 0.93,
+        amplitude: 11,
+        frequency: 0.0026,
+        speed: 0.023,
+        color: isDark ? 'rgba(12, 34, 58, 0.42)' : 'rgba(235, 212, 176, 0.38)',
+        foamColor: isDark ? 'rgba(125, 211, 252, 0.28)' : 'rgba(255, 255, 255, 0.65)',
         phase: waveStep + 3.2,
       });
 
@@ -114,21 +229,35 @@ document.addEventListener('DOMContentLoaded', () => {
       animationFrameId = requestAnimationFrame(drawWaves);
     }
 
-    function drawSingleWave({ yBase, amplitude, frequency, speed, color, phase }) {
+    function drawSingleWave({ yBase, amplitude, frequency, speed, color, foamColor, phase }) {
       ctx.beginPath();
       ctx.moveTo(0, height);
+      const points = [];
       for (let x = 0; x <= width; x += 12) {
         // Cursor proximity wave bend
         const distToMouse = Math.abs(x - mouse.x);
-        const mouseEffect = distToMouse < 200 ? (1 - distToMouse / 200) * 8 : 0;
+        const mouseEffect = distToMouse < 220 ? (1 - distToMouse / 220) * 10 : 0;
 
         const y = yBase + Math.sin(x * frequency + phase * speed * 25) * amplitude + mouseEffect;
+        points.push([x, y]);
         ctx.lineTo(x, y);
       }
       ctx.lineTo(width, height);
       ctx.closePath();
       ctx.fillStyle = color;
       ctx.fill();
+
+      // Delicate seafoam / bioluminescent crest line along top edge
+      if (foamColor && points.length > 1) {
+        ctx.beginPath();
+        ctx.moveTo(points[0][0], points[0][1]);
+        for (let i = 1; i < points.length; i++) {
+          ctx.lineTo(points[i][0], points[i][1]);
+        }
+        ctx.strokeStyle = foamColor;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
     }
 
     // Pause when page is hidden to save energy
@@ -380,15 +509,17 @@ document.addEventListener('DOMContentLoaded', () => {
   const submitBtn = document.getElementById('submit-btn');
   const toast = document.getElementById('toast');
   const toastMsg = document.getElementById('toast-message');
+  let toastTimer = null;
 
   function showToast(message, isError = false) {
     if (!toast || !toastMsg) return;
     toastMsg.textContent = message;
-    toast.style.background = isError ? 'rgba(239, 68, 68, 0.95)' : 'rgba(11, 25, 44, 0.92)';
+    toast.style.background = isError ? 'rgba(239, 68, 68, 0.95)' : '';
     toast.classList.add('show');
-    setTimeout(() => {
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
       toast.classList.remove('show');
-    }, 4000);
+    }, 3200);
   }
 
   function validateField(inputEl, condition) {
@@ -415,31 +546,88 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
 
-    contactForm.addEventListener('submit', (e) => {
+    const CONTACT_EMAIL = 'silvajoshnar@gmail.com';
+    const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${CONTACT_EMAIL}`;
+
+    contactForm.addEventListener('submit', async (e) => {
       e.preventDefault();
 
-      const isNameValid = validateField(nameInput, nameInput.value.trim().length >= 2);
+      const honeyInput = contactForm.querySelector('input[name="_honey"]');
+      if (honeyInput && honeyInput.value.trim() !== '') {
+        return;
+      }
+
+      const nameVal = nameInput.value.trim();
+      const emailVal = emailInput.value.trim();
+      const subjectVal = subjectInput.value.trim();
+      const messageVal = messageInput.value.trim();
+
+      const isNameValid = validateField(nameInput, nameVal.length >= 2);
       const isEmailValid = validateField(
         emailInput,
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim())
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)
       );
-      const isSubjectValid = validateField(subjectInput, subjectInput.value.trim().length >= 3);
-      const isMessageValid = validateField(messageInput, messageInput.value.trim().length >= 10);
+      const isSubjectValid = validateField(subjectInput, subjectVal.length >= 2);
+      const isMessageValid = validateField(messageInput, messageVal.length >= 3);
 
-      if (isNameValid && isEmailValid && isSubjectValid && isMessageValid) {
-        // Show simulated loading state
-        const originalBtnHtml = submitBtn.innerHTML;
-        submitBtn.disabled = true;
-        submitBtn.innerHTML = `<span>SENDING MESSAGE...</span> 🌊`;
-
-        setTimeout(() => {
-          submitBtn.disabled = false;
-          submitBtn.innerHTML = originalBtnHtml;
-          contactForm.reset();
-          showToast('Thank you! Your message has been sent successfully.');
-        }, 1200);
-      } else {
+      if (!(isNameValid && isEmailValid && isSubjectValid && isMessageValid)) {
         showToast('Please check the required fields before submitting.', true);
+        return;
+      }
+
+      // FormSubmit requires an http(s) origin (like GitHub Pages or localhost);
+      // if opened directly via file://, fall back to opening the user's mail client.
+      if (window.location.protocol === 'file:') {
+        const mailtoSubject = encodeURIComponent(`[Portfolio] ${subjectVal}`);
+        const mailtoBody = encodeURIComponent(
+          `Name: ${nameVal}\nEmail: ${emailVal}\n\n${messageVal}`
+        );
+        window.location.href = `mailto:${CONTACT_EMAIL}?subject=${mailtoSubject}&body=${mailtoBody}`;
+        showToast('Opening your email app to send to silvajoshnar@gmail.com.');
+        return;
+      }
+
+      const originalBtnHtml = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `<span>SENDING MESSAGE...</span> 🌊`;
+
+      try {
+        const response = await fetch(FORMSUBMIT_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            name: nameVal,
+            email: emailVal,
+            _replyto: emailVal,
+            _subject: `Portfolio Message: ${subjectVal}`,
+            subject: subjectVal,
+            message: messageVal,
+            _template: 'table',
+          }),
+        });
+
+        const data = await response.json().catch(() => ({}));
+        const isSuccess = response.ok && (data.success === 'true' || data.success === true);
+
+        if (isSuccess) {
+          contactForm.reset();
+          showToast('Thank you! Your message has been sent to silvajoshnar@gmail.com.');
+        } else {
+          throw new Error(data.message || 'Unable to send message right now.');
+        }
+      } catch (err) {
+        const mailtoSubject = encodeURIComponent(`[Portfolio] ${subjectVal}`);
+        const mailtoBody = encodeURIComponent(
+          `Name: ${nameVal}\nEmail: ${emailVal}\n\n${messageVal}`
+        );
+        window.location.href = `mailto:${CONTACT_EMAIL}?subject=${mailtoSubject}&body=${mailtoBody}`;
+        showToast('Opening your email app as a fallback to send your message.', true);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalBtnHtml;
       }
     });
   }
